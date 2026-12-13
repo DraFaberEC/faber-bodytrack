@@ -215,7 +215,7 @@ for(const [btn,label,mode] of [[singleButton,'Analizar bioimpedancia','single'],
 modeBox.append(modeTitle,modeActions);$('form').before(modeBox);
 const originalTexts=new Map();
 function modeText(node,txt){if(!node)return;if(!originalTexts.has(node))originalTexts.set(node,node.textContent);node.textContent=bodyMode==='single'?txt:originalTexts.get(node)}
-const oldLabels=[$('texta').closest('label'),$('parsea'),$('formata').closest('label'),$('reada'),$('oldDate').closest('label'),$('device').closest('label'),$('device'),$('picka').closest('.uploadwrap')];
+const oldLabels=[$('texta').closest('label'),$('parsea'),$('formata').closest('label'),$('reada'),$('oldDate').closest('label'),document.querySelector('label[for="device"]'),$('device'),$('picka').closest('.uploadwrap')];
 const resultTitle=$('results').querySelector('.resulthero h2');
 const resultIntro=$('results').querySelector('.reportintro');
 const analysisTitle=[...$('results').querySelectorAll('.reporttitle span')].find(n=>n.textContent==='Análisis de tu evolución');
@@ -254,6 +254,8 @@ refreshFields=function(){
  for(const [k] of fields){const filled=$ (k+'b').value.trim();const visible=!compact||!!filled;const l=$('fields').querySelector('label[data-metric="'+k+'"]');l.hidden=!visible;$(k+'a').hidden=true;$(k+'b').hidden=!visible}
  const heads=[...$('fields').querySelectorAll('.grouphead')];heads.forEach((h,i)=>{const start=Number(h.dataset.group),end=i+1<heads.length?Number(heads[i+1].dataset.group):fields.length;h.hidden=compact&&!fields.slice(start,end).some(([k])=>$(k+'b').value.trim())});
 };
+$('onlyFilled').removeEventListener('change',originalRefreshFields);
+$('onlyFilled').addEventListener('change',refreshFields);
 const singleKeyMetrics=[['weight','Peso corporal','weight'],['muscle','Masa muscular esquelética estimada','muscle'],['totalmuscle','Masa muscular total estimada','muscle'],['fat','Masa grasa estimada','fat'],['fatp','Grasa corporal','fat'],['waterkg','Agua corporal estimada','water'],['waterp','Agua corporal','water']];
 function selectSingleMetrics(data){return singleKeyMetrics.filter(([k])=>Object.hasOwn(data,k)&&!(k==='totalmuscle'&&Object.hasOwn(data,'muscle'))&&!(k==='fatp'&&Object.hasOwn(data,'fat'))&&!(k==='waterp'&&Object.hasOwn(data,'waterkg')))}
 function singleUnit(k){return fields.find(f=>f[0]===k)[2]}
@@ -322,7 +324,7 @@ function buildSinglePrint(data,narrative){
 }
 render=function(){return bodyMode==='single'?renderSingle():originalCompareRender()};
 $('example').addEventListener('click',e=>{if(bodyMode!=='single')return;e.stopImmediatePropagation();$('form').reset();for(const [k,v] of [['weight',78.5],['height',170],['fat',26.5],['muscle',28.2],['waterkg',36.8],['fatp',33.8]])$(k+'b').value=v;$('onlyFilled').checked=true;refreshFields();renderSingle()},true);
-const modeStyle=document.createElement('style');modeStyle.textContent='body[data-body-mode="single"] #fields>input[id$="a"]{display:none!important} @media print{#printReport .pr-table{font-size:9pt}}';document.head.append(modeStyle);
+const modeStyle=document.createElement('style');modeStyle.textContent='body[data-body-mode="single"] #fields>input[id$="a"]{display:none!important}';document.head.append(modeStyle);
 setBodyMode('compare');
 
 </script></body></html>
