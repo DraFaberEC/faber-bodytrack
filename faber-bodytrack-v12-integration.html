@@ -439,4 +439,25 @@ $('btCentral').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.match
  draw();
 })();
 
+
+/* Central form pilot — synthetic only. Standalone unchanged. */
+(function(){
+ if(new URLSearchParams(location.search).get('clinical')!=='pilot1')return;
+ const main=document.querySelector('main'),notice=document.createElement('p');
+ notice.textContent='Validando contexto de Clinical…';notice.setAttribute('role','status');document.body.insertBefore(notice,main);main.hidden=true;
+ if(window.parent===window){notice.textContent='Abre esta herramienta desde Clinical.';return}
+ let accepted=false;
+ window.addEventListener('message',function(e){
+ if(accepted||e.source!==window.parent||e.origin!=='https://drafaberec.github.io'||e.data?.type!=='faber-form-pilot-v1')return;
+ const ctx=e.data.context;
+ if(!ctx||ctx.version!==1||ctx.module!=='BodyTrack'||ctx.synthetic!==true||!/^FAB-[A-Z0-9-]+$/.test(ctx.code||'')||!/\bDEMO\b/i.test(ctx.name||'')||ctx.documentKind!=='PASAPORTE'||!/^DEMO[A-Z0-9]{1,16}$/.test(ctx.document||'')||!['patient','doctor'].includes(ctx.role)||!/^\d{4}-\d{2}-\d{2}$/.test(ctx.birthDate||'')){notice.textContent='Contexto no válido para el piloto.';return}
+ const currentDate=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const ageOn=date=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||date<ctx.birthDate||date>currentDate())return null;for(const x of [date,ctx.birthDate]){const d=new Date(x+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==x)return null}const a=Number(date.slice(0,4))-Number(ctx.birthDate.slice(0,4))-(date.slice(5)<ctx.birthDate.slice(5)?1:0);return a>=0&&a<=120?a:null};
+ const banner=document.createElement('p');banner.className='muted';banner.textContent='Clinical · '+ctx.name+' · '+ctx.code+' · Perfil ficticio';
+ try{$('btCentral').hidden=true;$('example').hidden=true;const rows=Array.isArray(e.data.body)?e.data.body:[],valid=[];for(const row of rows){try{valid.push(btValidateHistory(row))}catch{}}if(valid.length){const box=document.createElement('div'),l=document.createElement('label'),sel=document.createElement('select'),msg=document.createElement('p');box.className='question';l.textContent='Bioimpedancias guardadas en Clinical';sel.setAttribute('aria-label','Seleccionar bioimpedancia guardada');for(const r of valid)sel.add(new Option(r.measured_on+(r.reviewed_at?' · Revisado':' · Pendiente'),r.id));l.append(sel);box.append(l);for(const [side,title] of [['b','Recuperar actual / individual'],['a','Recuperar anterior']]){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=title;b.onclick=()=>{if(busy||side==='a'&&bodyMode!=='compare'){msg.textContent='Selecciona el modo de comparación primero.';return}const r=valid.find(x=>x.id===sel.value);if(!r||!confirm('¿Recuperar este control ficticio? Se reemplazarán los valores del lado seleccionado.'))return;for(const [k] of fields){const n=$(k+side);n.value=Object.hasOwn(r.metrics,k)?String(r.metrics[k]):'';n.classList.remove('suggested')}btDate(side).value=r.measured_on;$('text'+side).value='';$('file'+side).value='';$('pick'+side).classList.remove('ready','busy');$('pick'+side).querySelector('.readcheck').hidden=true;imported=true;$('verified').checked=false;$('device').value='unknown';$('results').hidden=true;$('printReport').replaceChildren();$('printReport').removeAttribute('data-ready');$('onlyFilled').checked=true;refreshFields();$('review').open=true;msg.textContent='Control recuperado. Confirma valores, fecha, hábitos y comparabilidad.'};box.append(b)}msg.setAttribute('role','status');box.append(msg);$('importPanel').append(box)}
+ main.insertBefore(banner,main.firstChild);accepted=true;main.hidden=false;notice.remove();
+ window.parent.postMessage({type:'faber-form-pilot-ready-v1',module:ctx.module},'https://drafaberec.github.io');
+ }catch{notice.textContent='No se pudo preparar la herramienta. Regresa a Clinical.'}
+ });
+})();
 </script></body></html>
